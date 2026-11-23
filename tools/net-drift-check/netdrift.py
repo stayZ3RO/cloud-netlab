@@ -273,20 +273,11 @@ def render_text(report: DriftReport) -> str:
     if not report.has_drift:
         return "OK: no drift between desired and actual network state."
     lines = ["DRIFT DETECTED:"]
-    labels = [
-        ("missing_subnets", "Subnets in desired but not actual"),
-        ("unexpected_subnets", "Subnets in actual but not desired"),
-        ("missing_dns", "DNS records missing from actual"),
-        ("unexpected_dns", "DNS records present but not desired"),
-        ("changed_dns", "DNS records whose value differs"),
-        ("missing_sg_rules", "Security-group rules in desired but not actual"),
-        ("unexpected_sg_rules", "Security-group rules in actual but not desired"),
-    ]
-    data = report.as_dict()
-    for key, label in labels:
-        if data.get(key):
+    for key, label, _ in _DRIFT_KINDS:
+        items = getattr(report, key)
+        if items:
             lines.append(f"  {label}:")
-            lines.extend(f"    - {item}" for item in data[key])
+            lines.extend(f"    - {item}" for item in items)
     return "\n".join(lines)
 
 
