@@ -57,17 +57,7 @@ class DriftReport:
 
     @property
     def has_drift(self) -> bool:
-        return any(
-            [
-                self.missing_subnets,
-                self.unexpected_subnets,
-                self.missing_dns,
-                self.unexpected_dns,
-                self.changed_dns,
-                self.missing_sg_rules,
-                self.unexpected_sg_rules,
-            ]
-        )
+        return any(getattr(self, key) for key, _, _ in _DRIFT_KINDS)
 
     def as_dict(self) -> dict[str, list[str]]:
         data = {
