@@ -30,6 +30,18 @@ except ImportError:  # pragma: no cover - exercised only without pyyaml installe
     sys.exit(2)
 
 
+# Report field, text label, optional security-group dimension.
+_DRIFT_KINDS = (
+    ("missing_subnets", "Subnets in desired but not actual", False),
+    ("unexpected_subnets", "Subnets in actual but not desired", False),
+    ("missing_dns", "DNS records missing from actual", False),
+    ("unexpected_dns", "DNS records present but not desired", False),
+    ("changed_dns", "DNS records whose value differs", False),
+    ("missing_sg_rules", "Security-group rules in desired but not actual", True),
+    ("unexpected_sg_rules", "Security-group rules in actual but not desired", True),
+)
+
+
 @dataclass
 class DriftReport:
     """Structured result of a desired-vs-actual comparison."""
