@@ -60,17 +60,14 @@ class DriftReport:
         return any(getattr(self, key) for key, _, _ in _DRIFT_KINDS)
 
     def as_dict(self) -> dict[str, list[str]]:
-        data = {
-            "missing_subnets": self.missing_subnets,
-            "unexpected_subnets": self.unexpected_subnets,
-            "missing_dns": self.missing_dns,
-            "unexpected_dns": self.unexpected_dns,
-            "changed_dns": self.changed_dns,
+        include_optional = self.security_groups_supplied or any(
+            getattr(self, key) for key, _, optional in _DRIFT_KINDS if optional
+        )
+        return {
+            key: getattr(self, key)
+            for key, _, optional in _DRIFT_KINDS
+            if not optional or include_optional
         }
-        if self.security_groups_supplied or self.missing_sg_rules or self.unexpected_sg_rules:
-            data["missing_sg_rules"] = self.missing_sg_rules
-            data["unexpected_sg_rules"] = self.unexpected_sg_rules
-        return data
 
 
 _VALID_DIRECTIONS = {"ingress", "egress"}
