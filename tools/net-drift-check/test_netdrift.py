@@ -543,3 +543,31 @@ def test_cli_exit_one_on_drift_with_json(tmp_path: Path, capsys):
 def test_cli_usage_error_on_missing_file(tmp_path: Path):
     rc = netdrift.main(["--desired", str(tmp_path / "nope.yaml"), "--actual", str(tmp_path / "nope2.yaml")])
     assert rc == 2
+
+
+def test_render_text_with_every_drift_kind():
+    report = netdrift.DriftReport(
+        missing_subnets=["192.0.2.0/24"],
+        unexpected_subnets=["198.51.100.0/24"],
+        missing_dns=["new.example"],
+        unexpected_dns=["old.example"],
+        changed_dns=["changed.example"],
+        missing_sg_rules=["allow HTTPS"],
+        unexpected_sg_rules=["allow HTTP"],
+        security_groups_supplied=True,
+    )
+    assert netdrift.render_text(report) == """DRIFT DETECTED:
+  Subnets in desired but not actual:
+    - 192.0.2.0/24
+  Subnets in actual but not desired:
+    - 198.51.100.0/24
+  DNS records missing from actual:
+    - new.example
+  DNS records present but not desired:
+    - old.example
+  DNS records whose value differs:
+    - changed.example
+  Security-group rules in desired but not actual:
+    - allow HTTPS
+  Security-group rules in actual but not desired:
+    - allow HTTP"""
