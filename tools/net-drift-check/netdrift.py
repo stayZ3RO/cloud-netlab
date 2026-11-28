@@ -30,6 +30,18 @@ except ImportError:  # pragma: no cover - exercised only without pyyaml installe
     sys.exit(2)
 
 
+# Report field, text label, optional security-group dimension.
+_DRIFT_KINDS = (
+    ("missing_subnets", "Subnets in desired but not actual", False),
+    ("unexpected_subnets", "Subnets in actual but not desired", False),
+    ("missing_dns", "DNS records missing from actual", False),
+    ("unexpected_dns", "DNS records present but not desired", False),
+    ("changed_dns", "DNS records whose value differs", False),
+    ("missing_sg_rules", "Security-group rules in desired but not actual", True),
+    ("unexpected_sg_rules", "Security-group rules in actual but not desired", True),
+)
+
+
 @dataclass
 class DriftReport:
     """Structured result of a desired-vs-actual comparison."""
@@ -45,30 +57,17 @@ class DriftReport:
 
     @property
     def has_drift(self) -> bool:
-        return any(
-            [
-                self.missing_subnets,
-                self.unexpected_subnets,
-                self.missing_dns,
-                self.unexpected_dns,
-                self.changed_dns,
-                self.missing_sg_rules,
-                self.unexpected_sg_rules,
-            ]
-        )
+        return any(getattr(self, key) for key, _, _ in _DRIFT_KINDS)
 
     def as_dict(self) -> dict[str, list[str]]:
-        data = {
-            "missing_subnets": self.missing_subnets,
-            "unexpected_subnets": self.unexpected_subnets,
-            "missing_dns": self.missing_dns,
-            "unexpected_dns": self.unexpected_dns,
-            "changed_dns": self.changed_dns,
+        include_optional = self.security_groups_supplied or any(
+            getattr(self, key) for key, _, optional in _DRIFT_KINDS if optional
+        )
+        return {
+            key: getattr(self, key)
+            for key, _, optional in _DRIFT_KINDS
+            if not optional or include_optional
         }
-        if self.security_groups_supplied or self.missing_sg_rules or self.unexpected_sg_rules:
-            data["missing_sg_rules"] = self.missing_sg_rules
-            data["unexpected_sg_rules"] = self.unexpected_sg_rules
-        return data
 
 
 _VALID_DIRECTIONS = {"ingress", "egress"}
@@ -271,20 +270,11 @@ def render_text(report: DriftReport) -> str:
     if not report.has_drift:
         return "OK: no drift between desired and actual network state."
     lines = ["DRIFT DETECTED:"]
-    labels = [
-        ("missing_subnets", "Subnets in desired but not actual"),
-        ("unexpected_subnets", "Subnets in actual but not desired"),
-        ("missing_dns", "DNS records missing from actual"),
-        ("unexpected_dns", "DNS records present but not desired"),
-        ("changed_dns", "DNS records whose value differs"),
-        ("missing_sg_rules", "Security-group rules in desired but not actual"),
-        ("unexpected_sg_rules", "Security-group rules in actual but not desired"),
-    ]
-    data = report.as_dict()
-    for key, label in labels:
-        if data.get(key):
+    for key, label, _ in _DRIFT_KINDS:
+        items = getattr(report, key)
+        if items:
             lines.append(f"  {label}:")
-            lines.extend(f"    - {item}" for item in data[key])
+            lines.extend(f"    - {item}" for item in items)
     return "\n".join(lines)
 
 
