@@ -1,12 +1,21 @@
 ---
 name: Secret scan
 
-# Push only, never on pull requests. Forgejo runs this; the gitleaks GitHub
+# Runs on pushes and pull requests. Forgejo runs this; the gitleaks GitHub
 # action needs a GitHub credential and the pull request API, so the
 # binary is fetched and run directly instead. Copied from the dns repo.
 
 on:
+  pull_request:
   push:
+    branches-ignore:
+      - "wip/**"
+
+# Cancel a superseded run on the same branch or pull request; runs on main
+# queue instead. Forgejo 14.0.0+ (the server runs 16.0.5).
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   gitleaks:
