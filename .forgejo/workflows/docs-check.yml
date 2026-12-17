@@ -1,12 +1,21 @@
 ---
 name: Docs Check
 
-# Push only, never on pull requests. Copied from the dns repo's Forgejo
+# Runs on pushes and pull requests. Copied from the dns repo's Forgejo
 # workflows so this repo runs its docs and hygiene checks on Forgejo and
 # not only on the GitHub mirror.
 
 on:
+  pull_request:
   push:
+    branches-ignore:
+      - "wip/**"
+
+# Cancel a superseded run on the same branch or pull request; runs on main
+# queue instead. Forgejo 14.0.0+ (the server runs 16.0.5).
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   docs-check:
